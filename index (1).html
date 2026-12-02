@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Petal Farm · Virtual ESP32</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f3f8;
+      --panel: #fff;
+      --soft: #faf6fc;
+      --border: #e8deed;
+      --ink: #271935;
+      --muted: #6d5d79;
+      --accent: #643795;
+      --accent-dark: #482568;
+      --warn: #a33758;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+      scroll-behavior: smooth;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.55 system-ui, "Leelawadee UI", sans-serif;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button,
+    select {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .56;
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 3px solid #9662cf;
+      outline-offset: 3px;
+    }
+
+    .skip {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 4;
+      padding: 8px;
+      background: white;
+      transform: translateY(-180%);
+    }
+
+    .skip:focus {
+      transform: none;
+    }
+
+    aside {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: #2e193e;
+      color: #fff;
+      padding: 16px max(26px, calc((100% - 1220px) / 2));
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 20px;
+      font-weight: 750;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 5px;
+      font: 10px var(--mono);
+      letter-spacing: .12em;
+      color: #efcce6;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 41px;
+      height: 41px;
+      border-radius: 50%;
+      color: #3a214b;
+      background: #ffd7ca;
+      font-size: 27px;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav {
+      padding: 8px 14px;
+      border-radius: 30px;
+      font-size: 14px;
+      color: #f7e9fc;
+    }
+
+    .nav:hover,
+    .nav[aria-current] {
+      background: #553766;
+      color: white;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 24px 30px 60px;
+    }
+
+    .top,
+    .sectionhead,
+    .cardhead,
+    .actions,
+    .formend,
+    .rangetop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top {
+      flex-wrap: wrap;
+    }
+
+    .crumb,
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .crumb b {
+      color: var(--accent-dark);
+    }
+
+    .actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      min-height: 41px;
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent-dark);
+      background: white;
+      font-weight: 680;
+      font-size: 14px;
+    }
+
+    .button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #f1e7f9;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .primary:hover:not(:disabled) {
+      color: #fff;
+      background: var(--accent-dark);
+    }
+
+    .tag {
+      display: inline-block;
+      color: var(--accent-dark);
+      background: #f1e8f7;
+      border-radius: 99px;
+      padding: 5px 9px;
+      font: 11px/1.4 var(--mono);
+      white-space: nowrap;
+    }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 32%;
+      align-items: center;
+      background: linear-gradient(110deg, #39234c 0%, #503262 53%, #8c547d 100%);
+      color: #fff5f4;
+      min-height: 225px;
+      margin-top: 14px;
+      padding: 28px clamp(22px, 4vw, 56px);
+      border-radius: 24px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(circle, #ffcdce88 1px, transparent 1.5px) right 12px center / 18px 18px;
+      mask-image: linear-gradient(90deg, transparent 43%, #000);
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(36px, 6vw, 74px);
+      line-height: 1.02;
+      letter-spacing: -.065em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 34rem;
+      color: #fae5ee;
+    }
+
+    .chip {
+      position: relative;
+      justify-self: center;
+      display: grid;
+      place-content: center;
+      width: 104px;
+      height: 104px;
+      text-align: center;
+      color: #ffe5d9;
+      border: 1px solid #ffcebb;
+      border-radius: 16px;
+      background: #4a2d56;
+      box-shadow: 0 0 0 14px #d79bb855, 0 0 0 30px #f6bfd630, 0 0 0 47px #f6bfd622;
+      transform: rotate(-12deg);
+      font: 700 24px var(--mono);
+    }
+
+    .chip small {
+      font: 10px var(--mono);
+    }
+
+    .metrics,
+    .twocol,
+    .fields,
+    .sliders,
+    .history,
+    .controlgrid {
+      display: grid;
+      gap: 15px;
+    }
+
+    .metrics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 16px;
+    }
+
+    .metric,
+    .card {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: var(--panel);
+    }
+
+    .metric {
+      padding: 14px 16px;
+      border-top: 3px solid #b993da;
+    }
+
+    .metric:nth-child(2),
+    .metric:nth-child(4) {
+      border-top-color: #e9a994;
+    }
+
+    .metric small {
+      color: var(--muted);
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 5px;
+      font-size: clamp(22px, 3vw, 34px);
+      color: var(--accent-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric em {
+      margin-left: 7px;
+      font: 11px var(--mono);
+      color: var(--muted);
+    }
+
+    .twocol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sectionhead {
+      margin: 29px 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .sectionhead h2 {
+      margin: 0;
+      font-size: clamp(19px, 2.5vw, 25px);
+    }
+
+    section {
+      scroll-margin-top: 14px;
+    }
+
+    .card {
+      padding: clamp(15px, 2.1vw, 24px);
+    }
+
+    .cardhead {
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cardhead h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .fields,
+    .sliders {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 12px 0;
+    }
+
+    .wide {
+      grid-column: 1/-1;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input:not([type=range]),
+    select,
+    textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      min-height: 40px;
+      color: var(--ink);
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .rangebox {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .rangetop,
+    .formend {
+      flex-wrap: wrap;
+    }
+
+    .rangetop output {
+      color: var(--accent);
+      font: 700 13px var(--mono);
+    }
+
+    input[type=range] {
+      width: 100%;
+      margin: 5px 0;
+      accent-color: var(--accent);
+    }
+
+    #led>button,
+    details .actions {
+      margin-top: 10px;
+    }
+
+    .controlgrid {
+      margin-top: 12px;
+    }
+
+    .hint,
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 8px 0 0;
+    }
+
+    .feedback {
+      margin: 10px 0 0;
+      color: var(--accent-dark);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .feedback[data-error=true] {
+      color: var(--warn);
+    }
+
+    .feedback:empty {
+      display: none;
+    }
+
+    .tablewrap {
+      overflow: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f7effa;
+      color: var(--accent-dark);
+    }
+
+    td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .on {
+      color: #27664a;
+      font-weight: 700;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .clock {
+      white-space: nowrap;
+    }
+
+    .chart {
+      display: block;
+      width: 100%;
+      height: 117px;
+      margin-top: 8px;
+    }
+
+    .overview .card {
+      margin-top: 15px;
+    }
+
+    .chartlegend {
+      display: flex;
+      gap: 13px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    dialog {
+      width: min(570px, calc(100% - 28px));
+      max-height: calc(100dvh - 30px);
+      padding: 22px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      color: var(--ink);
+    }
+
+    dialog::backdrop {
+      background: #2e193eb3;
+    }
+
+    dialog textarea {
+      min-height: 140px;
+      font: 12px var(--mono);
+      resize: vertical;
+    }
+
+    details {
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding-top: 12px;
+    }
+
+    details label,
+    #connect {
+      margin-top: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--accent-dark);
+      font-weight: 650;
+    }
+
+    @media (max-width: 760px) {
+      aside {
+        flex-wrap: wrap;
+        padding: 14px 18px;
+        gap: 11px;
+      }
+
+      .nav {
+        padding: 6px 9px;
+      }
+
+      main {
+        padding: 15px 15px 42px;
+      }
+
+      .hero {
+        border-radius: 17px;
+        min-height: 170px;
+      }
+
+      .chip {
+        transform: scale(.7) rotate(-12deg);
+      }
+
+      .twocol {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr) 60px;
+      }
+
+      .chip {
+        transform: scale(.45) rotate(-12deg);
+      }
+
+      .fields,
+      .sliders {
+        column-gap: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip" href="#overview">ข้ามไปยังแดชบอร์ด</a>
+  <div class="layout">
+    <aside>
+      <a class="brand" href="#overview"><span class="logo" aria-hidden="true">✿</span><span>Petal Farm<small>VIRTUAL
+            ESP32</small></span></a>
+      <nav aria-label="เมนูหลัก">
+        <a class="nav" href="#overview" aria-current="location">ภาพรวม</a>
+        <a class="nav" href="#master">ข้อมูลตั้งต้น</a>
+        <a class="nav" href="#station">จำลองและควบคุม</a>
+        <a class="nav" href="#monitor">ประวัติข้อมูล</a>
+      </nav>
+    </aside>
+    <main>
+      <header class="top">
+        <div class="crumb">IoT Smart Farm / <b>แดชบอร์ด</b></div>
+        <div class="actions"><span class="tag" id="badge">รอเชื่อมต่อ</span><button class="button" id="open-connection"
+            type="button">ตั้งค่า Supabase</button></div>
+      </header>
+      <p class="hint" id="data-destination" role="status"></p>
+      <section class="overview" id="overview" aria-labelledby="title">
+        <div class="hero">
+          <div>
+            <h1 id="title">Virtual ESP32</h1>
+            <p>จำลองค่าจากเซนเซอร์ ควบคุมปั๊มน้ำและไฟ LED และติดตามข้อมูลใน Supabase</p>
+          </div>
+          <div class="chip" aria-hidden="true">ESP32<small>VIRTUAL I/O</small></div>
+        </div>
+        <div class="metrics" aria-label="ค่าเซนเซอร์ล่าสุด">
+          <div class="metric"><small>TEMP / อุณหภูมิ</small><strong><span id="metric-temp">—</span><em>°C</em></strong>
+          </div>
+          <div class="metric"><small>HUM / ความชื้น</small><strong><span id="metric-hum">—</span><em>%</em></strong>
+          </div>
+          <div class="metric"><small>LDR / แสง</small><strong><span id="metric-light">—</span><em>ADC</em></strong>
+          </div>
+          <div class="metric"><small>VR / ตัวต้านทาน</small><strong><span id="metric-vr">—</span><em>ADC</em></strong>
+          </div>
+        </div>
+        <div class="card">
+          <div class="cardhead">
+            <h3>แนวโน้มอุณหภูมิ</h3><span class="meta clock" id="last-sync">—</span>
+          </div>
+          <div class="chartlegend"><b>TEMP °C</b><span id="chart-count"></span></div>
+          <canvas class="chart" id="chart" role="img" aria-label="กราฟอุณหภูมิจากประวัติล่าสุด"></canvas>
+        </div>
+      </section>
+      <section id="master" aria-labelledby="master-title">
+        <div class="sectionhead">
+          <h2 id="master-title">จัดการข้อมูลตั้งต้น</h2><span class="meta" id="master-count"></span>
+        </div>
+        <div class="twocol">
+          <form class="card" id="greenhouse">
+            <div class="cardhead">
+              <h3>เพิ่มโรงเรือน</h3><span class="tag">greenhouses</span>
+            </div>
+            <div class="fields">
+              <label>ชื่อโรงเรือน<input name="gh_name" maxlength="100" placeholder="Greenhouse C" required></label>
+              <label>พืชที่ปลูก<input name="plant" maxlength="100" placeholder="เช่น เมลอน" required></label>
+              <label>พื้นที่ (ตร.ม.)<input name="area" type="number" min="0.01" max="9999.99" step="0.01"
+                  required></label>
+              <label>สถานะ<select name="status">
+                  <option value="Active">ใช้งาน</option>
+                  <option value="Maintenance">ซ่อมบำรุง</option>
+                  <option value="Inactive">พักใช้งาน</option>
+                </select></label>
+            </div>
+            <button class="button primary" type="submit">เพิ่มโรงเรือน</button>
+            <p class="feedback" role="status"></p>
+          </form>
+          <form class="card" id="device">
+            <div class="cardhead">
+              <h3>เพิ่มอุปกรณ์</h3><span class="tag">devices</span>
+            </div>
+            <div class="fields">
+              <label class="wide">โรงเรือนที่ติดตั้ง<select name="gh_id" required></select></label>
+              <label>ชื่ออุปกรณ์<input name="dev_name" maxlength="100" placeholder="เช่น DHT22_02" required></label>
+              <label>ประเภท<select name="dev_type">
+                  <option value="sensor">เซนเซอร์</option>
+                  <option value="actuator">อุปกรณ์ควบคุม</option>
+                </select></label>
+              <label>ขา GPIO<input name="pin" type="number" min="0" max="2147483647" step="1" required></label>
+              <label>วันที่ติดตั้ง<input name="inst_date" type="date" required></label>
+            </div>
+            <button class="button primary" type="submit">เพิ่มอุปกรณ์</button>
+            <p class="feedback" role="status"></p>
+          </form>
+        </div>
+      </section>
+      <section id="station" aria-labelledby="station-title">
+        <div class="sectionhead">
+          <h2 id="station-title">จำลองและควบคุม</h2><span class="meta">VIRTUAL I/O</span>
+        </div>
+        <div class="twocol">
+          <form class="card" id="telemetry">
+            <div class="cardhead">
+              <h3>ส่งค่าเซนเซอร์</h3><span class="tag">sensor_logs</span>
+            </div>
+            <label>เซนเซอร์ DHT (อุณหภูมิ / ความชื้น)<select name="dht" required></select></label>
+            <div class="fields">
+              <label>เซนเซอร์ LDR<select name="ldr" required></select></label>
+              <label>เซนเซอร์ VR<select name="vrSensor" required></select></label>
+            </div>
+            <div class="sliders">
+              <label class="rangebox"><span class="rangetop">อุณหภูมิ <output for="temp"></output></span><input
+                  type="range" id="temp" name="temp" min="-40" max="80" step="0.1" value="28.5"></label>
+              <label class="rangebox"><span class="rangetop">ความชื้น <output for="hum"></output></span><input
+                  type="range" id="hum" name="hum" min="0" max="100" step="0.1" value="65.2"></label>
+              <label class="rangebox"><span class="rangetop">แสง LDR <output for="light"></output></span><input
+                  type="range" id="light" name="light" min="0" max="4095" value="2500"></label>
+              <label class="rangebox"><span class="rangetop">ค่า VR <output for="vr"></output></span><input type="range"
+                  id="vr" name="vr" min="0" max="4095" value="2048"></label>
+            </div>
+            <div class="formend"><button class="button" type="button" id="randomize">สุ่มค่า</button><button
+                class="button primary" type="submit">ส่งค่าเซนเซอร์</button></div>
+            <p class="feedback" role="status"></p>
+          </form>
+          <div class="card">
+            <div class="cardhead">
+              <h3>ควบคุมอุปกรณ์</h3><span class="tag">actuator_logs</span>
+            </div>
+            <p class="hint">เลือกอุปกรณ์ปั๊มน้ำและไฟ LED แยกกันเพื่อดูสถานะของแต่ละตัว</p>
+            <div class="controlgrid">
+              <form class="rangebox" id="pump">
+                <label>ปั๊มน้ำ / รีเลย์<select name="device" required></select></label>
+                <div class="fields"><label>โหมด<select name="mode">
+                      <option>MANUAL</option>
+                      <option>AUTO</option>
+                    </select></label><label>สถานะล่าสุด<span class="hint" data-current>—</span></label></div>
+                <div class="actions"><button class="button primary" type="submit" name="status"
+                    value="1">เปิดปั๊ม</button><button class="button" type="submit" name="status"
+                    value="0">ปิดปั๊ม</button></div>
+                <p class="feedback" role="status"></p>
+              </form>
+              <form class="rangebox" id="led">
+                <label>ไฟ LED<select name="device" required></select></label>
+                <div class="fields"><label>โหมด<select name="mode">
+                      <option>MANUAL</option>
+                      <option>AUTO</option>
+                    </select></label><label>สถานะล่าสุด<span class="hint" data-current>—</span></label></div>
+                <label><span class="rangetop">ความสว่าง PWM <output for="pwm"></output></span><input type="range"
+                    id="pwm" name="pwm" min="0" max="255" value="128"></label>
+                <button class="button primary" type="submit">บันทึกความสว่าง</button>
+                <p class="feedback" role="status"></p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="monitor" aria-labelledby="monitor-title">
+        <div class="sectionhead">
+          <h2 id="monitor-title">ประวัติข้อมูลล่าสุด</h2><button id="refresh" class="button"
+            type="button">รีเฟรชข้อมูล</button>
+        </div>
+        <p class="feedback" id="refresh-status" role="status"></p>
+        <div class="history">
+          <div class="card">
+            <div class="cardhead">
+              <h3>ค่าเซนเซอร์</h3><span class="tag">SELECT · 10 ล่าสุด</span>
+            </div>
+            <div class="tablewrap" tabindex="0">
+              <table aria-label="ประวัติเซนเซอร์">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>อุปกรณ์</th>
+                    <th>TEMP °C</th>
+                    <th>HUM %</th>
+                    <th>LDR ADC</th>
+                    <th>VR ADC</th>
+                    <th>เวลา (ไทย)</th>
+                  </tr>
+                </thead>
+                <tbody id="sensor-history"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="cardhead">
+              <h3>คำสั่งอุปกรณ์</h3><span class="tag">SELECT · 10 ล่าสุด</span>
+            </div>
+            <div class="tablewrap" tabindex="0">
+              <table aria-label="ประวัติคำสั่งอุปกรณ์">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>อุปกรณ์</th>
+                    <th>STATUS</th>
+                    <th>PWM</th>
+                    <th>MODE</th>
+                    <th>เวลา (ไทย)</th>
+                  </tr>
+                </thead>
+                <tbody id="actuator-history"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="connection" aria-labelledby="connection-title">
+    <div class="cardhead">
+      <h3 id="connection-title">เชื่อมต่อ Supabase</h3><button id="close-connection" class="button"
+        type="button">ปิด</button>
+    </div>
+    <p class="hint" id="connection-state"></p>
+    <form id="connect">
+      <div class="actions"><button class="button primary" type="submit">ลองเชื่อมต่ออีกครั้ง</button></div>
+      <p class="feedback" role="status"></p>
+    </form>
+    <details id="rls-setup">
+      <summary>ตั้งค่า RLS สำหรับใบงาน</summary>
+      <p class="hint">สำหรับฐานข้อมูลใบงานเท่านั้น เมื่อรัน SQL นี้ ผู้ที่มี Project URL และ Publishable key
+        จะอ่านและเพิ่มข้อมูลในสี่ตารางได้โดยไม่ต้องล็อกอิน ให้รันใน SQL Editor แล้วกดลองเชื่อมต่ออีกครั้ง</p>
+      <label>โครงสร้างตาราง<select id="schema">
+          <option value="worksheet">ตามใบงาน (greenhouse_id, device_id)</option>
+          <option value="legacy">ฐานเดิม (gh_id, dev_id)</option>
+        </select></label>
+      <div class="actions"><button class="button" id="generate-sql" type="button">สร้าง SQL Policy</button><button
+          class="button" id="copy-sql" type="button" disabled>คัดลอก SQL</button></div>
+      <p class="feedback" id="sql-status" role="status"></p>
+      <label id="sql-label" hidden>SQL สำหรับ SQL Editor<textarea id="rls-sql" readonly
+          spellcheck="false"></textarea></label>
+    </details>
+  </dialog>
+  <script>
+    "use strict";
+
+    const SUPABASE_URL = 'https://ipiipmdnfewmrzceetko.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_XtpHeoTHeLGKiTI-YwWqrQ_8q57HlcN';
+
+    const $ = (id) => document.getElementById(id);
+    const tables = {
+      greenhouses: { id: "gh_id", columns: "gh_id,gh_name,plant,area,status" },
+      devices: { id: "dev_id", columns: "dev_id,gh_id,dev_name,dev_type,pin,inst_date" },
+      sensor_logs: { id: "log_id", time: "log_time", columns: "log_id,dev_id,temp,hum,light,vr,log_time" },
+      actuator_logs: { id: "act_id", time: "act_time", columns: "act_id,dev_id,status,pwm,mode,act_time" }
+    };
+    // Keep one internal shape for the interface and translate at the Data API boundary.
+    const worksheetFields = {
+      greenhouses: { gh_id: "greenhouse_id", gh_name: "name", plant: "plant_type", area: "area_sqm" },
+      devices: { dev_id: "device_id", gh_id: "greenhouse_id", dev_name: "device_name", dev_type: "device_type", pin: "gpio_pin", inst_date: "installed_at" },
+      sensor_logs: { dev_id: "device_id", temp: "temperature", hum: "humidity", light: "light_value", vr: "vr_value", log_time: "recorded_at" },
+      actuator_logs: { act_id: "log_id", dev_id: "device_id", status: "power_status", pwm: "led_pwm", mode: "control_mode", act_time: "recorded_at" }
+    };
+
+    function column(schema, table, field) {
+      return schema === "worksheet" ? worksheetFields[table][field] ?? field : field;
+    }
+
+    const metrics = { temp: " °C", hum: " %", light: " ADC", vr: " ADC", pwm: "" };
+    const thaiDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" });
+    const thaiTime = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "medium" });
+    const now = () => new Date().toISOString();
+    function today() {
+      const parts = Object.fromEntries(thaiDate.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+      return [parts.year, parts.month, parts.day].join("-");
+    }
+
+    async function checked(query) {
+      const { data, error } = await query;
+      if (error?.code === "42501") {
+        throw new Error("Supabase ปฏิเสธสิทธิ์ (42501) · ตรวจสิทธิ์ SELECT / INSERT ของ role anon ใน ตั้งค่า RLS สำหรับใบงาน · " + error.message);
+      }
+      if (error) throw new Error(error.code ? error.code + " · " + error.message : error.message);
+      return data;
+    }
+
+    function cloudApi(client, schema) {
+      const wire = (table, field) => column(schema, table, field);
+      const selectColumns = (table) => tables[table].columns.split(",").map((field) => {
+        const actual = wire(table, field);
+        return actual === field ? field : field + ":" + actual;
+      }).join(",");
+
+      return {
+        async master(table) {
+          const { id } = tables[table];
+          const actualId = wire(table, id);
+          const rows = [];
+          let query = client.from(table).select(selectColumns(table)).order(actualId).limit(200);
+          let page = await checked(query);
+          while (page.length) {
+            rows.push(...page);
+            query = client.from(table).select(selectColumns(table)).order(actualId).limit(200);
+            page = await checked(query.gt(actualId, page.at(-1)[id]));
+          }
+          return rows;
+        },
+        async latest(table, limit, { device, field } = {}) {
+          const { time, id } = tables[table];
+          let query = client.from(table).select(selectColumns(table))
+            .order(wire(table, time), { ascending: false })
+            .order(wire(table, id), { ascending: false }).limit(limit);
+          if (device != null) query = query.eq(wire(table, "dev_id"), device);
+          if (field) query = query.not(wire(table, field), "is", null);
+          return checked(query);
+        },
+        async insert(table, rows) {
+          const id = wire(table, tables[table].id);
+          const payload = rows.map((row) => {
+            const mapped = Object.fromEntries(Object.entries(row).map(([field, value]) => [wire(table, field), value]));
+            if (schema === "worksheet" && table === "devices") mapped.gpio_pin = String(mapped.gpio_pin);
+            if (schema === "worksheet" && table === "actuator_logs") mapped.led_pwm ??= 0;
+            return mapped;
+          });
+          const inserted = await checked(client.from(table).insert(payload).select(id));
+          if (!Array.isArray(inserted) || inserted.length !== rows.length || inserted.some((row) => row[id] == null)) {
+            throw new Error("ตรวจยืนยัน ID จาก Supabase ไม่สำเร็จ กรุณาดูข้อมูลใน Table Editor ก่อนกดส่งซ้ำ");
+          }
+          return inserted.map((row) => row[id]);
+        }
+      };
+    }
+
+    async function detectSchema(client) {
+      const result = await client.from("greenhouses").select("greenhouse_id").limit(1);
+      if (["42703", "PGRST204"].includes(result.error?.code)) return "legacy";
+      await checked(result);
+      return "worksheet";
+    }
+
+    let api = null;
+    let client = null;
+    let supabaseClient = null;
+    let busy = false;
+    let greenhouses = [];
+    let devices = [];
+    let temperatures = [];
+    let chartFrame = 0;
+    const writeForms = ["greenhouse", "device", "telemetry", "pump", "led"];
+    const dataButtons = [...writeForms.flatMap((id) => [...$(id).querySelectorAll("button[type=submit]")]), $("refresh")];
+    const connectButton = $("connect").querySelector("button[type=submit]");
+
+    function feedback(target, text, error = false) {
+      const message = target instanceof HTMLFormElement ? target.querySelector(".feedback") : target;
+      message.textContent = text;
+      message.dataset.error = String(error);
+    }
+
+    function setBusy(value) {
+      busy = value;
+      connectButton.disabled = value;
+      for (const button of dataButtons) button.disabled = value || !api;
+    }
+
+    function selectItems(select, rows, key, label, preferred = () => false) {
+      const current = select.value;
+      select.replaceChildren(new Option(rows.length ? "เลือกอุปกรณ์หรือโรงเรือน" : "ยังไม่มีรายการ", ""));
+      for (const row of rows) select.add(new Option(label(row), row[key]));
+      if (rows.some((row) => String(row[key]) === current)) {
+        select.value = current;
+      } else {
+        const match = rows.find(preferred);
+        if (match) select.value = match[key];
+        else if (rows.length === 1) select.value = rows[0][key];
+      }
+    }
+
+    const names = {
+      dht: /DHT|TEMP/i, ldr: /LDR|LIGHT/i, vrSensor: /(^|[^a-z])VR([^a-z]|$)|POT/i,
+      pump: /PUMP|RELAY|ปั๊ม/i, led: /LED|LIGHT|ไฟ/i
+    };
+
+    function renderMaster(data) {
+      ({ greenhouses, devices } = data);
+      const form = $("telemetry");
+      const sensors = devices.filter((device) => device.dev_type === "sensor");
+      const actuators = devices.filter((device) => device.dev_type === "actuator");
+      const greenhouseNames = new Map(greenhouses.map((row) => [row.gh_id, row.gh_name]));
+      const label = (row) => row.dev_name + " · " + (greenhouseNames.get(row.gh_id) ?? "#" + row.gh_id);
+      selectItems($("device").elements.gh_id, greenhouses, "gh_id", (row) => row.gh_name);
+      for (const field of ["dht", "ldr", "vrSensor"]) {
+        selectItems(form.elements[field], sensors, "dev_id", label, (row) => names[field].test(row.dev_name));
+      }
+      for (const field of ["pump", "led"]) {
+        selectItems($(field).elements.device, actuators, "dev_id", label, (row) => names[field].test(row.dev_name));
+      }
+      $("master-count").textContent = greenhouses.length + " โรงเรือน · " + devices.length + " อุปกรณ์";
+    }
+
+    function displayValue(value, decimals = 0) {
+      return value == null ? "—" : Number(value).toFixed(decimals);
+    }
+
+    function writeTable(body, rows, formatter, columnCount) {
+      body.replaceChildren();
+      if (!rows.length) {
+        const cell = body.insertRow().insertCell();
+        cell.colSpan = columnCount;
+        cell.className = "empty";
+        cell.textContent = "ยังไม่มีข้อมูล";
+        return;
+      }
+      for (const row of rows) {
+        const line = body.insertRow();
+        for (const value of formatter(row)) {
+          const cell = line.insertCell();
+          cell.textContent = value;
+          if (value === "ON") cell.className = "on";
+        }
+      }
+    }
+
+    function drawChart() {
+      const canvas = $("chart");
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      ctx.font = "11px monospace";
+      if (!temperatures.length) {
+        ctx.fillStyle = "#72637e";
+        ctx.fillText("ยังไม่มีข้อมูลอุณหภูมิ", 4, 31);
+        return;
+      }
+      const values = temperatures.map((row) => row.temp);
+      const min = Math.floor(Math.min(...values) - 1);
+      const max = Math.ceil(Math.max(...values) + 1);
+      const left = 37, right = width - 10, top = 11, bottom = height - 12;
+      const y = (value) => bottom - (value - min) / (max - min) * (bottom - top);
+      for (let tick = 0; tick <= 3; tick++) {
+        const value = min + (max - min) * tick / 3;
+        const yy = y(value);
+        ctx.fillStyle = "#72637e";
+        ctx.fillText(value.toFixed(1), 0, yy + 4);
+        ctx.strokeStyle = "#ece2f0";
+        ctx.beginPath();
+        ctx.moveTo(left, yy);
+        ctx.lineTo(right, yy);
+        ctx.stroke();
+      }
+      const coords = values.map((value, index) => [
+        values.length === 1 ? (left + right) / 2 : left + index / (values.length - 1) * (right - left),
+        y(value)
+      ]);
+      ctx.beginPath();
+      for (const [x, yy] of coords) ctx.lineTo(x, yy);
+      ctx.lineTo(coords.at(-1)[0], bottom);
+      ctx.lineTo(coords[0][0], bottom);
+      ctx.closePath();
+      const fill = ctx.createLinearGradient(0, top, 0, bottom);
+      fill.addColorStop(0, "#7544ac52");
+      fill.addColorStop(1, "#7544ac00");
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.beginPath();
+      for (const [x, yy] of coords) ctx.lineTo(x, yy);
+      ctx.strokeStyle = "#7544ac";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#7544ac";
+      for (const [x, yy] of coords) {
+        ctx.beginPath();
+        ctx.arc(x, yy, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderLogs(data) {
+      const { sensorHistory, actuatorHistory, readings } = data;
+      temperatures = [...readings.temp].reverse();
+      const namesById = new Map(devices.map((row) => [row.dev_id, row.dev_name]));
+      const name = (row) => namesById.get(row.dev_id) ?? "#" + row.dev_id;
+      for (const field of ["temp", "hum", "light", "vr"]) {
+        $("metric-" + field).textContent = displayValue(readings[field][0]?.[field], ["temp", "hum"].includes(field) ? 1 : 0);
+      }
+      $("chart-count").textContent = temperatures.length + " ค่าล่าสุด";
+      $("chart").setAttribute("aria-label", "อุณหภูมิ °C จากเก่าไปใหม่ " + temperatures.map((row) => displayValue(row.temp, 1)).join(", "));
+      writeTable($("sensor-history"), sensorHistory, (row) => [
+        row.log_id, name(row), displayValue(row.temp, 1), displayValue(row.hum, 1), displayValue(row.light),
+        displayValue(row.vr), thaiTime.format(new Date(row.log_time))
+      ], 7);
+      writeTable($("actuator-history"), actuatorHistory, (row) => [
+        row.act_id, name(row), Number(row.status) === 1 ? "ON" : "OFF", displayValue(row.pwm), row.mode, thaiTime.format(new Date(row.act_time))
+      ], 6);
+      $("last-sync").textContent = "อัปเดต " + thaiTime.format(new Date());
+      cancelAnimationFrame(chartFrame);
+      chartFrame = requestAnimationFrame(drawChart);
+    }
+
+    async function readDashboard(source) {
+      const [greenhouses, devices, sensorHistory, actuatorHistory, temp, hum, light, vr] = await Promise.all([
+        source.master("greenhouses"), source.master("devices"),
+        source.latest("sensor_logs", 10), source.latest("actuator_logs", 10),
+        source.latest("sensor_logs", 12, { field: "temp" }),
+        source.latest("sensor_logs", 1, { field: "hum" }),
+        source.latest("sensor_logs", 1, { field: "light" }),
+        source.latest("sensor_logs", 1, { field: "vr" })
+      ]);
+      return { greenhouses, devices, sensorHistory, actuatorHistory, readings: { temp, hum, light, vr } };
+    }
+
+    async function showActuator(form) {
+      const status = form.querySelector("[data-current]");
+      const device = Number(form.elements.device.value);
+      const currentApi = api;
+      const request = String(Number(status.dataset.request || 0) + 1);
+      status.dataset.request = request;
+      status.textContent = device && currentApi ? "กำลังอ่าน…" : "—";
+      if (!device || !currentApi) return;
+      try {
+        const [row] = await currentApi.latest("actuator_logs", 1, { device });
+        if (status.dataset.request !== request) return;
+        status.textContent = row
+          ? (Number(row.status) === 1 ? "ON" : "OFF") + (row.pwm == null ? "" : " · PWM " + row.pwm) + " · " + row.mode
+          : "ยังไม่มีคำสั่ง";
+      } catch {
+        if (status.dataset.request === request) status.textContent = "อ่านสถานะไม่สำเร็จ";
+      }
+    }
+
+    function renderDashboard(data) {
+      renderMaster(data);
+      renderLogs(data);
+      for (const id of ["pump", "led"]) showActuator($(id));
+    }
+
+    function renderMode() {
+      $("badge").textContent = client ? "Supabase เชื่อมต่อแล้ว" : "รอเชื่อมต่อ";
+      $("open-connection").textContent = client ? "ตั้งค่า Supabase" : "ดูสถานะ Supabase";
+      $("data-destination").textContent = client
+        ? "ปลายทางการบันทึก: Supabase"
+        : "รอเชื่อมต่อ Supabase ก่อนเพิ่มข้อมูลหรือส่งค่าเซนเซอร์";
+      $("connection-state").textContent = "เชื่อมต่อกับ Supabase Data API โดยตรง";
+    }
+
+    function clearDashboardFeedback() {
+      for (const id of writeForms) feedback($(id), "");
+      feedback($("refresh-status"), "");
+      for (const select of document.querySelectorAll("#telemetry select, #pump select[name=device], #led select[name=device], #device select[name=gh_id]")) {
+        select.selectedIndex = 0;
+      }
+    }
+
+    function bindInsert(id, table, createRows, success, afterInsert = () => { }) {
+      const form = $(id);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!api || busy) return;
+        const values = new FormData(form, event.submitter);
+        setBusy(true);
+        feedback(form, "กำลังบันทึก…");
+        try {
+          const ids = await api.insert(table, createRows(values));
+          const confirmation = success + "ใน Supabase · " + table + " · ID " + ids.join(", ");
+          afterInsert(form);
+          feedback(form, confirmation);
+          try {
+            renderDashboard(await readDashboard(api));
+          } catch (error) {
+            feedback(form, confirmation + " แต่รีเฟรชไม่สำเร็จ · " + error.message, true);
+          }
+        } catch (error) {
+          feedback(form, error.message, true);
+        } finally {
+          setBusy(false);
+        }
+      });
+    }
+
+    function requiredText(values, field) {
+      const value = values.get(field).trim();
+      if (!value) throw new Error("กรุณาใส่ชื่อหรือข้อความให้ครบ");
+      return value;
+    }
+
+    const number = (values, field) => Number(values.get(field));
+    bindInsert("greenhouse", "greenhouses", (values) => [{
+      gh_name: requiredText(values, "gh_name"), plant: requiredText(values, "plant"),
+      area: number(values, "area"), status: values.get("status")
+    }], "เพิ่มโรงเรือนแล้ว", (form) => form.reset());
+
+    bindInsert("device", "devices", (values) => [{
+      gh_id: number(values, "gh_id"), dev_name: requiredText(values, "dev_name"),
+      dev_type: values.get("dev_type"), pin: number(values, "pin"), inst_date: values.get("inst_date")
+    }], "เพิ่มอุปกรณ์แล้ว", (form) => { form.elements.dev_name.value = ""; form.elements.pin.value = ""; });
+
+    bindInsert("telemetry", "sensor_logs", (values) => {
+      const log_time = now();
+      const empty = { temp: null, hum: null, light: null, vr: null };
+      const rows = new Map();
+      for (const [input, readings] of [
+        ["dht", { temp: number(values, "temp"), hum: number(values, "hum") }],
+        ["ldr", { light: number(values, "light") }],
+        ["vrSensor", { vr: number(values, "vr") }]
+      ]) {
+        const dev_id = number(values, input);
+        rows.set(dev_id, { ...(rows.get(dev_id) ?? empty), dev_id, log_time, ...readings });
+      }
+      return [...rows.values()];
+    }, "บันทึกค่าเซนเซอร์แล้ว");
+
+    bindInsert("pump", "actuator_logs", (values) => [{
+      dev_id: number(values, "device"), status: number(values, "status"), pwm: null,
+      mode: values.get("mode"), act_time: now()
+    }], "บันทึกคำสั่งปั๊มแล้ว");
+
+    bindInsert("led", "actuator_logs", (values) => {
+      const pwm = number(values, "pwm");
+      return [{ dev_id: number(values, "device"), status: Number(pwm > 0), pwm, mode: values.get("mode"), act_time: now() }];
+    }, "บันทึกความสว่างแล้ว");
+
+    for (const id of ["pump", "led"]) {
+      $(id).elements.device.addEventListener("change", () => showActuator($(id)));
+    }
+
+    function syncRange(slider) {
+      const value = Number(slider.value);
+      const format = ["temp", "hum"].includes(slider.id) ? value.toFixed(1) : String(value);
+      const suffix = slider.id === "pwm" ? " / 255 · " + Math.round(value * 100 / 255) + "%" : metrics[slider.id];
+      document.querySelector('output[for="' + slider.id + '"]').textContent = format + suffix;
+    }
+    for (const slider of document.querySelectorAll('input[type="range"]')) {
+      slider.addEventListener("input", () => syncRange(slider));
+      syncRange(slider);
+    }
+    $("randomize").addEventListener("click", () => {
+      const sample = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+      for (const [id, value] of Object.entries({ temp: sample(235, 345) / 10, hum: sample(480, 870) / 10, light: sample(0, 4095), vr: sample(0, 4095) })) {
+        $(id).value = value;
+        syncRange($(id));
+      }
+    });
+
+    $("refresh").addEventListener("click", async () => {
+      if (!api || busy) return;
+      setBusy(true);
+      try {
+        renderDashboard(await readDashboard(api));
+        feedback($("refresh-status"), "โหลดข้อมูลล่าสุดแล้ว");
+      } catch (error) {
+        feedback($("refresh-status"), error.message, true);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    let sdkPromise;
+    function loadSupabase() {
+      sdkPromise ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+        script.onload = () => window.supabase?.createClient ? resolve(window.supabase) : reject(new Error("โหลด supabase-js ไม่สำเร็จ"));
+        script.onerror = () => { script.remove(); reject(new Error("โหลด supabase-js ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต")); };
+        document.head.append(script);
+      }).catch((error) => { sdkPromise = null; throw error; });
+      return sdkPromise;
+    }
+
+    $("open-connection").addEventListener("click", () => $("connection").showModal());
+    $("close-connection").addEventListener("click", () => $("connection").close());
+    $("connect").addEventListener("submit", (event) => {
+      event.preventDefault();
+      connectSupabase();
+    });
+
+    async function connectSupabase() {
+      if (busy) return;
+      const form = $("connect");
+      setBusy(true);
+      feedback(form, "กำลังเชื่อมต่อ…");
+      $("data-destination").textContent = "กำลังเชื่อมต่อ Supabase…";
+      try {
+        if (!supabaseClient) {
+          const sdk = await loadSupabase();
+          supabaseClient = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+          });
+        }
+        const schema = await detectSchema(supabaseClient);
+        $("schema").value = schema;
+        const nextApi = cloudApi(supabaseClient, schema);
+        const data = await readDashboard(nextApi);
+        api = nextApi;
+        client = supabaseClient;
+        clearDashboardFeedback();
+        renderMode();
+        renderDashboard(data);
+        feedback(form, "เชื่อมต่อ Supabase แล้ว");
+        if ($("connection").open) $("connection").close();
+      } catch (error) {
+        renderMode();
+        feedback(form, error.message, true);
+        feedback($("refresh-status"), error.message, true);
+        $("rls-setup").open = true;
+        $("data-destination").textContent = "เชื่อมต่อข้อมูลไม่สำเร็จ · ดูรายละเอียดในสถานะ Supabase";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function rlsSql(schema) {
+      const lines = ["BEGIN;", "", "GRANT USAGE ON SCHEMA public TO anon;", ""];
+      for (const table of Object.keys(tables)) {
+        const full = "public." + table;
+        const type = { sensor_logs: "sensor", actuator_logs: "actuator" }[table];
+        const deviceId = column(schema, "devices", "dev_id");
+        const foreignId = column(schema, table, "dev_id");
+        const deviceType = column(schema, "devices", "dev_type");
+        const insertCheck = type
+          ? `EXISTS (SELECT 1 FROM public.devices AS d WHERE d.${deviceId} = ${table}.${foreignId} AND d.${deviceType} = '${type}')`
+          : "true";
+        lines.push(
+          "ALTER TABLE " + full + " ENABLE ROW LEVEL SECURITY;",
+          "GRANT SELECT, INSERT ON TABLE " + full + " TO anon;",
+          "DROP POLICY IF EXISTS petal_lab_read ON " + full + ";",
+          "DROP POLICY IF EXISTS petal_lab_insert ON " + full + ";",
+          "CREATE POLICY petal_lab_read ON " + full + " FOR SELECT TO anon USING (true);",
+          "CREATE POLICY petal_lab_insert ON " + full + " FOR INSERT TO anon WITH CHECK (" + insertCheck + ");",
+          ""
+        );
+      }
+      lines.push("COMMIT;");
+      return lines.join("\n");
+    }
+
+    $("generate-sql").addEventListener("click", () => {
+      $("rls-sql").value = rlsSql($("schema").value);
+      $("sql-label").hidden = false;
+      $("copy-sql").disabled = false;
+      feedback($("sql-status"), "พร้อมคัดลอกไปยัง SQL Editor ของโปรเจกต์ใบงาน");
+    });
+    $("copy-sql").addEventListener("click", async () => {
+      const textarea = $("rls-sql");
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        feedback($("sql-status"), "คัดลอก SQL แล้ว");
+      } catch {
+        textarea.focus();
+        textarea.select();
+        feedback($("sql-status"), "เลือก SQL แล้ว กด Ctrl+C หรือ ⌘C เพื่อคัดลอก");
+      }
+    });
+
+    function highlightNav() {
+      const section = location.hash || "#overview";
+      for (const link of document.querySelectorAll(".nav")) {
+        if (link.getAttribute("href") === section) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    window.addEventListener("hashchange", highlightNav);
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(chartFrame);
+      chartFrame = requestAnimationFrame(drawChart);
+    });
+    $("device").elements.inst_date.value = today();
+    highlightNav();
+    renderMode();
+    setBusy(false);
+    connectSupabase();
+  </script>
+</body>
+
+</html>
